@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="BaseQuest — Jogo educativo interativo para explorar os sistemas de numeração decimal, binário e hexadecimal e praticar conversões entre bases.">
+  <title>BaseQuest — Aventura nos Sistemas de Numeração</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-family='monospace' font-weight='bold' font-size='28' fill='%2334d399'%3E0xA%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand" role="banner">
+        <div class="brand-logo" aria-hidden="true">
+          <span class="logo-bits">10</span><span class="logo-hex">A</span>
+        </div>
+        <div class="brand-text">
+          <h1>BaseQuest</h1>
+          <p class="brand-sub">Decimal • Binário • Hexadecimal</p>
+        </div>
+      </div>
+
+      <div class="header-stats">
+        <div class="player-pill" id="player-pill" title="O teu posto atual e experiência acumulada">
+          <span class="player-rank-icon" id="rank-icon">🌱</span>
+          <div class="player-meta">
+            <span class="player-rank-name" id="rank-title">Aprendiz de Bits</span>
+            <span class="player-xp"><strong id="header-xp">0</strong> XP</span>
+          </div>
+        </div>
+
+        <button class="icon-btn" id="btn-ref-modal" title="Abrir tabela de referência 0–F" aria-label="Abrir tabela de referência">
+          <span>📋</span>
+          <span class="btn-label">Tabela 0–F</span>
+        </button>
+
+        <button class="icon-btn" id="btn-sound" title="Ligar/Desligar som" aria-label="Ligar ou desligar som" aria-pressed="true">
+          <span id="sound-icon">🔊</span>
+        </button>
+
+        <button class="icon-btn" id="btn-theme" title="Mudar tema claro/escuro" aria-label="Mudar tema">
+          <span id="theme-icon">☀️</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegação por Modos -->
+    <nav class="main-nav" aria-label="Modos de jogo">
+      <button class="nav-tab active" data-view="campaign">
+        <span class="nav-icon">🎮</span>
+        <span>Campanha</span>
+      </button>
+      <button class="nav-tab" data-view="lab">
+        <span class="nav-icon">🔬</span>
+        <span>Laboratório</span>
+      </button>
+      <button class="nav-tab" data-view="arcade">
+        <span class="nav-icon">⚡</span>
+        <span>Contra-Relógio</span>
+      </button>
+      <button class="nav-tab" data-view="guide">
+        <span class="nav-icon">📖</span>
+        <span>Guia &amp; Passos</span>
+      </button>
+      <button class="nav-tab" data-view="achievements">
+        <span class="nav-icon">🏆</span>
+        <span>Conquistas</span>
+        <span class="nav-badge" id="badges-count">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="app-main">
+
+    <!-- ==================== VISTA 1: CAMPANHA ==================== -->
+    <section id="view-campaign" class="view active" aria-label="Modo Campanha">
+      <!-- Mapa de Níveis -->
+      <div id="campaign-map-screen">
+        <div class="section-hero">
+          <div>
+            <span class="eyebrow">MODO HISTÓRIA • 6 MUNDOS</span>
+            <h2>Campanha das Bases</h2>
+            <p>Aprende a converter entre <strong>Decimal</strong>, <strong>Binário</strong> e <strong>Hexadecimal</strong> passo a passo. Conquista 3 estrelas em cada mundo para dominar os sistemas de numeração!</p>
+          </div>
+          <div class="hero-summary">
+            <div class="summary-chip">
+              <span class="summary-val" id="campaign-stars">0 / 18</span>
+              <span class="summary-lbl">⭐ Estrelas</span>
+            </div>
+            <div class="summary-chip">
+              <span class="summary-val" id="campaign-completed">0 / 6</span>
+              <span class="summary-lbl">🏁 Mundos</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="levels-grid" id="levels-grid">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Arena de Jogo (Partida da Campanha) -->
+      <div id="campaign-play-screen" class="hidden">
+        <div class="arena-topbar">
+          <button class="btn btn-ghost" id="btn-campaign-exit">← Voltar ao Mapa</button>
+          <div class="arena-level-info">
+            <span class="arena-world-tag" id="play-level-code">MUNDO 1</span>
+            <strong id="play-level-title">Acender os Bits</strong>
+          </div>
+          <div class="arena-hud">
+            <div class="hud-pill" title="Vidas restantes" id="play-lives">❤️❤️❤️</div>
+            <div class="hud-pill hud-streak" title="Sequência atual">🔥 <span id="play-streak">0</span></div>
+            <div class="hud-pill hud-score" title="Pontuação">⭐ <span id="play-score">0</span></div>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-label="Progresso da missão">
+          <div class="progress-fill" id="play-progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="play-q-counter">Desafio 1 de 6</span>
+          <span id="play-level-tip" class="tip-inline"></span>
+        </div>
+
+        <!-- Cartão do Desafio -->
+        <div class="challenge-card" id="campaign-challenge-card">
+          <div class="conversion-badges">
+            <span class="base-pill" id="play-from-badge">Decimal (Base 10)</span>
+            <span class="arrow-pill" aria-hidden="true">→</span>
+            <span class="base-pill" id="play-to-badge">Binário (Base 2)</span>
+          </div>
+
+          <p class="challenge-prompt-label" id="play-prompt-label">Converte este número:</p>
+          <div class="challenge-value-box">
+            <span class="challenge-value" id="play-prompt-value">13</span>
+            <sub class="challenge-sub" id="play-prompt-sub">10</sub>
+          </div>
+
+          <!-- Área Interativa: Interruptores de Bits OU Teclado -->
+          <div id="play-switches-area" class="switches-area hidden">
+            <p class="input-instruction">Clica nos bits para formar o valor pedido:</p>
+            <div class="bit-board" id="play-bit-board"></div>
+            <div class="switches-live-readout">
+              <span>Binário formado: <code id="play-switches-bin">0000</code>₂</span>
+              <span class="live-hint-toggle">
+                <label class="toggle-check">
+                  <input type="checkbox" id="chk-show-weights" checked>
+                  <span>Mostrar pesos</span>
+                </label>
+              </span>
+            </div>
+          </div>
+
+          <div id="play-keypad-area" class="keypad-area hidden">
+            <label for="play-answer-input" class="input-instruction" id="play-input-label">Escreve a tua resposta:</label>
+            <div class="answer-input-wrap">
+              <input
+                type="text"
+                id="play-answer-input"
+                class="answer-input"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                placeholder="?"
+              >
+              <sub class="answer-input-sub" id="play-answer-sub">10</sub>
+            </div>
+            <div class="virtual-keypad" id="play-virtual-keypad"></div>
+          </div>
+
+          <!-- Ações da Pergunta -->
+          <div class="challenge-actions">
+            <button class="btn btn-secondary" id="btn-play-hint">💡 Dica</button>
+            <button class="btn btn-primary btn-lg" id="btn-play-submit">Verificar Resposta</button>
+          </div>
+
+          <!-- Caixa de Dica -->
+          <div class="hint-box hidden" id="play-hint-box" role="status"></div>
+
+          <!-- Feedback e Explicação -->
+          <div class="feedback-panel hidden" id="play-feedback-panel" role="status" aria-live="polite">
+            <div class="feedback-header">
+              <span class="feedback-icon" id="play-feedback-icon">✅</span>
+              <div>
+                <h3 id="play-feedback-title">Correto!</h3>
+                <p id="play-feedback-msg"></p>
+              </div>
+            </div>
+            <div class="feedback-explain" id="play-feedback-explain"></div>
+            <div class="feedback-actions">
+              <button class="btn btn-primary" id="btn-play-next">Próximo Desafio →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ecrã de Resultados do Nível -->
+      <div id="campaign-result-screen" class="hidden">
+        <div class="result-card">
+          <div class="result-stars" id="result-stars">⭐⭐⭐</div>
+          <h2 id="result-title">Missão Cumprida!</h2>
+          <p id="result-subtitle" class="result-subtitle"></p>
+          <div class="result-stats-grid">
+            <div class="result-stat">
+              <span class="stat-val" id="result-score">0</span>
+              <span class="stat-lbl">Pontos</span>
+            </div>
+            <div class="result-stat">
+              <span class="stat-val" id="result-accuracy">100%</span>
+              <span class="stat-lbl">Precisão</span>
+            </div>
+            <div class="result-stat">
+              <span class="stat-val" id="result-xp">+80 XP</span>
+              <span class="stat-lbl">Experiência</span>
+            </div>
+          </div>
+          <div class="result-actions">
+            <button class="btn btn-secondary" id="btn-result-map">Mapa de Mundos</button>
+            <button class="btn btn-secondary" id="btn-result-retry">Repetir Nível</button>
+            <button class="btn btn-primary" id="btn-result-next">Próximo Mundo →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 2: LABORATÓRIO INTERATIVO ==================== -->
+    <section id="view-lab" class="view" aria-label="Laboratório Interativo">
+      <div class="section-hero">
+        <div>
+          <span class="eyebrow">MODO EXPLORAR • TEMPO REAL</span>
+          <h2>Laboratório de Bits &amp; Bases</h2>
+          <p>Liga e desliga bits ou escreve diretamente em qualquer base. Observa em tempo real como <strong>Decimal</strong>, <strong>Binário</strong> e <strong>Hexadecimal</strong> representam exatamente o mesmo valor!</p>
+        </div>
+        <div class="lab-mode-switch" role="group" aria-label="Largura de bits">
+          <button class="chip-btn" data-lab-bits="4">4 bits (Nibble: 0–15)</button>
+          <button class="chip-btn active" data-lab-bits="8">8 bits (1 Byte: 0–255)</button>
+        </div>
+      </div>
+
+      <!-- Painel dos Interruptores -->
+      <div class="panel lab-switches-panel">
+        <div class="panel-head">
+          <h3>Interruptores Binários (Bits)</h3>
+          <div class="lab-quick-ops">
+            <button class="btn btn-sm btn-secondary" id="lab-op-dec">−1</button>
+            <button class="btn btn-sm btn-secondary" id="lab-op-inc">+1</button>
+            <button class="btn btn-sm btn-secondary" id="lab-op-shl" title="Deslocar bits para a esquerda (×2)">≪ ×2</button>
+            <button class="btn btn-sm btn-secondary" id="lab-op-shr" title="Deslocar bits para a direita (÷2)">≫ ÷2</button>
+            <button class="btn btn-sm btn-secondary" id="lab-op-not" title="Inverter todos os bits">~ Inverter</button>
+            <button class="btn btn-sm btn-secondary" id="lab-op-rand">🎲 Aleatório</button>
+            <button class="btn btn-sm btn-ghost" id="lab-op-zero">Zerar</button>
+          </div>
+        </div>
+
+        <div class="bit-board lab-bit-board" id="lab-bit-board"></div>
+
+        <!-- Ponte Visual Binário <-> Hex (Nibbles) -->
+        <div class="nibble-bridge" id="lab-nibble-bridge"></div>
+      </div>
+
+      <!-- 3 Cartões Sincronizados: DEC, BIN, HEX -->
+      <div class="bases-sync-grid">
+        <div class="base-card base-card-dec">
+          <div class="base-card-head">
+            <span class="base-tag tag-dec">BASE 10</span>
+            <h4>Decimal</h4>
+          </div>
+          <div class="sync-input-wrap">
+            <input type="text" id="lab-input-dec" class="sync-input" inputmode="numeric" aria-label="Valor decimal">
+            <sub class="sync-sub">10</sub>
+          </div>
+          <p class="base-formula" id="lab-formula-dec"></p>
+        </div>
+
+        <div class="base-card base-card-bin">
+          <div class="base-card-head">
+            <span class="base-tag tag-bin">BASE 2</span>
+            <h4>Binário</h4>
+          </div>
+          <div class="sync-input-wrap">
+            <input type="text" id="lab-input-bin" class="sync-input" aria-label="Valor binário">
+            <sub class="sync-sub">2</sub>
+          </div>
+          <p class="base-formula" id="lab-formula-bin"></p>
+        </div>
+
+        <div class="base-card base-card-hex">
+          <div class="base-card-head">
+            <span class="base-tag tag-hex">BASE 16</span>
+            <h4>Hexadecimal</h4>
+          </div>
+          <div class="sync-input-wrap">
+            <span class="hex-prefix">0x</span>
+            <input type="text" id="lab-input-hex" class="sync-input" aria-label="Valor hexadecimal">
+            <sub class="sync-sub">16</sub>
+          </div>
+          <p class="base-formula" id="lab-formula-hex"></p>
+        </div>
+      </div>
+
+      <!-- Mini-curiosidade visual: Carácter ASCII / Nível de Brilho -->
+      <div class="panel lab-extra-panel">
+        <div class="extra-grid">
+          <div class="extra-card">
+            <span class="extra-label">💡 Soma das Potências de 2</span>
+            <div class="extra-content" id="lab-powers-sum">0</div>
+          </div>
+          <div class="extra-card">
+            <span class="extra-label">🎨 Intensidade de Cor (Canal RGB)</span>
+            <div class="rgb-demo">
+              <div class="rgb-swatch" id="lab-rgb-swatch"></div>
+              <code id="lab-rgb-code">#000000</code>
+            </div>
+          </div>
+          <div class="extra-card">
+            <span class="extra-label">🔤 Código ASCII</span>
+            <div class="extra-content" id="lab-ascii-preview">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 3: CONTRA-RELÓGIO ==================== -->
+    <section id="view-arcade" class="view" aria-label="Modo Contra-Relógio">
+      <!-- Seleção de Dificuldade -->
+      <div id="arcade-menu-screen">
+        <div class="section-hero">
+          <div>
+            <span class="eyebrow">DESAFIO DE VELOCIDADE • ARCADE</span>
+            <h2>Contra-Relógio das Bases</h2>
+            <p>Quantas conversões consegues resolver antes de o tempo acabar? Acerta em sequência para multiplicar os teus pontos e ganhar <strong>+3 segundos bónus</strong> a cada 3 acertos seguidos!</p>
+          </div>
+        </div>
+
+        <div class="arcade-modes-grid" id="arcade-modes-grid">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Jogo Contra-Relógio -->
+      <div id="arcade-play-screen" class="hidden">
+        <div class="arena-topbar">
+          <button class="btn btn-ghost" id="btn-arcade-quit">✕ Sair</button>
+          <div class="arcade-timer" id="arcade-timer">60s</div>
+          <div class="arena-hud">
+            <div class="hud-pill hud-streak">🔥 <span id="arcade-streak">0</span> (<span id="arcade-mult">×1</span>)</div>
+            <div class="hud-pill hud-score">⭐ <span id="arcade-score">0</span></div>
+          </div>
+        </div>
+
+        <div class="challenge-card" id="arcade-challenge-card">
+          <div class="conversion-badges">
+            <span class="base-pill" id="arcade-from-badge">Decimal</span>
+            <span class="arrow-pill" aria-hidden="true">→</span>
+            <span class="base-pill" id="arcade-to-badge">Binário</span>
+          </div>
+
+          <div class="challenge-value-box">
+            <span class="challenge-value" id="arcade-prompt-value">42</span>
+            <sub class="challenge-sub" id="arcade-prompt-sub">10</sub>
+          </div>
+
+          <div id="arcade-switches-area" class="switches-area hidden">
+            <div class="bit-board" id="arcade-bit-board"></div>
+            <div class="switches-live-readout">
+              <span>Binário: <code id="arcade-switches-bin">0000</code>₂</span>
+            </div>
+          </div>
+
+          <div id="arcade-keypad-area" class="keypad-area hidden">
+            <div class="answer-input-wrap">
+              <input
+                type="text"
+                id="arcade-answer-input"
+                class="answer-input"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                placeholder="?"
+              >
+              <sub class="answer-input-sub" id="arcade-answer-sub">10</sub>
+            </div>
+            <div class="virtual-keypad" id="arcade-virtual-keypad"></div>
+          </div>
+
+          <div class="challenge-actions">
+            <button class="btn btn-ghost" id="btn-arcade-skip">Saltar (−0 pts)</button>
+            <button class="btn btn-primary btn-lg" id="btn-arcade-submit">Submeter</button>
+          </div>
+
+          <div class="arcade-flash" id="arcade-flash" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <!-- Resultado Contra-Relógio -->
+      <div id="arcade-result-screen" class="hidden">
+        <div class="result-card">
+          <div class="result-stars" id="arcade-result-badge">⚡</div>
+          <h2 id="arcade-result-title">Tempo Esgotado!</h2>
+          <p class="result-subtitle" id="arcade-result-subtitle"></p>
+          <div class="result-stats-grid">
+            <div class="result-stat">
+              <span class="stat-val" id="arcade-res-score">0</span>
+              <span class="stat-lbl">Pontuação</span>
+            </div>
+            <div class="result-stat">
+              <span class="stat-val" id="arcade-res-correct">0</span>
+              <span class="stat-lbl">Acertos</span>
+            </div>
+            <div class="result-stat">
+              <span class="stat-val" id="arcade-res-streak">0</span>
+              <span class="stat-lbl">Melhor Combo</span>
+            </div>
+          </div>
+          <div class="result-actions">
+            <button class="btn btn-secondary" id="btn-arcade-menu">Escolher Modo</button>
+            <button class="btn btn-primary" id="btn-arcade-again">Jogar Novamente</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 4: GUIA & CONVERSOR PASSO A PASSO ==================== -->
+    <section id="view-guide" class="view" aria-label="Guia e Conversor Passo a Passo">
+      <div class="section-hero">
+        <div>
+          <span class="eyebrow">APRENDER OS MÉTODOS</span>
+          <h2>Guia &amp; Conversor Passo a Passo</h2>
+          <p>Introduz qualquer número até 65535 e descobre exatamente <strong>como fazer a conversão manualmente</strong> com divisões sucessivas, soma de potências ou agrupamento em nibbles.</p>
+        </div>
+      </div>
+
+      <!-- Conversor Explicativo -->
+      <div class="panel explainer-panel">
+        <h3>🧮 Gerador de Resolução Passo a Passo</h3>
+        <form id="guide-form" class="explainer-form">
+          <div class="form-field">
+            <label for="guide-input-val">Valor a converter</label>
+            <input type="text" id="guide-input-val" value="165" placeholder="Ex: 165, 10100101, A5" required>
+          </div>
+          <div class="form-field">
+            <label for="guide-from-base">De (Base de origem)</label>
+            <select id="guide-from-base">
+              <option value="dec" selected>Decimal (Base 10)</option>
+              <option value="bin">Binário (Base 2)</option>
+              <option value="hex">Hexadecimal (Base 16)</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="guide-to-base">Para (Base de destino)</label>
+            <select id="guide-to-base">
+              <option value="bin">Binário (Base 2)</option>
+              <option value="hex" selected>Hexadecimal (Base 16)</option>
+              <option value="dec">Decimal (Base 10)</option>
+            </select>
+          </div>
+          <div class="form-field form-field-btn">
+            <button type="submit" class="btn btn-primary">Explicar Passos</button>
+          </div>
+        </form>
+        <div id="guide-error" class="inline-error hidden"></div>
+        <div id="guide-output" class="explainer-output"></div>
+      </div>
+
+      <!-- Cartões Teóricos Resumidos -->
+      <div class="theory-grid">
+        <article class="theory-card border-dec">
+          <span class="base-tag tag-dec">BASE 10</span>
+          <h3>Sistema Decimal</h3>
+          <p>É o sistema que usamos no dia a dia. Utiliza <strong>10 dígitos</strong> (<code>0</code> a <code>9</code>). Cada posição vale uma potência de 10 (1, 10, 100, 1000…).</p>
+          <div class="theory-example">345₁₀ = 3×10² + 4×10¹ + 5×10⁰</div>
+        </article>
+
+        <article class="theory-card border-bin">
+          <span class="base-tag tag-bin">BASE 2</span>
+          <h3>Sistema Binário</h3>
+          <p>É a linguagem dos computadores! Usa apenas <strong>2 dígitos</strong> (<code>0</code> e <code>1</code>), chamados <strong>bits</strong> (desligado / ligado). Cada posição vale uma potência de 2 (1, 2, 4, 8, 16, 32, 64, 128…).</p>
+          <div class="theory-example">1010₂ = 1×8 + 0×4 + 1×2 + 0×1 = 10₁₀</div>
+        </article>
+
+        <article class="theory-card border-hex">
+          <span class="base-tag tag-hex">BASE 16</span>
+          <h3>Sistema Hexadecimal</h3>
+          <p>Muito usado em programação e cores web (ex: <code>#FF5733</code>) por ser compacto. Usa <strong>16 símbolos</strong>: <code>0–9</code> e <code>A=10, B=11, C=12, D=13, E=14, F=15</code>.</p>
+          <div class="theory-example">1 dígito Hex = exatamente 4 bits (1 nibble)!</div>
+        </article>
+      </div>
+
+      <!-- Tabela de Referência Interativa 0..15 -->
+      <div class="panel">
+        <div class="panel-head">
+          <h3>📋 Tabela de Referência Rápida (0 a 15)</h3>
+          <span class="muted">Clica numa linha para testar esse valor no Laboratório</span>
+        </div>
+        <div class="ref-table-wrap">
+          <table class="ref-table" id="guide-ref-table">
+            <thead>
+              <tr>
+                <th>Decimal (Base 10)</th>
+                <th>Binário (4 bits)</th>
+                <th>Hexadecimal (Base 16)</th>
+                <th>Decomposição (8-4-2-1)</th>
+              </tr>
+            </thead>
+            <tbody><!-- JS --></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VISTA 5: CONQUISTAS & PERFIL ==================== -->
+    <section id="view-achievements" class="view" aria-label="Conquistas e Estatísticas">
+      <div class="section-hero">
+        <div>
+          <span class="eyebrow">O TEU PERFIL</span>
+          <h2>Estatísticas &amp; Medalhas</h2>
+          <p>Acompanha a tua evolução na aprendizagem dos sistemas de numeração e desbloqueia todas as conquistas.</p>
+        </div>
+        <button class="btn btn-danger-ghost" id="btn-reset-progress">🗑️ Repor Progresso</button>
+      </div>
+
+      <div class="profile-stats-grid">
+        <div class="stat-box">
+          <span class="stat-box-icon" id="stat-rank-icon">🌱</span>
+          <strong id="stat-rank-name">Aprendiz de Bits</strong>
+          <span class="muted" id="stat-next-rank">Próximo posto: 150 XP</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-box-val" id="stat-xp">0</span>
+          <span class="muted">Experiência Total (XP)</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-box-val" id="stat-accuracy">0%</span>
+          <span class="muted">Precisão Global</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-box-val" id="stat-best-streak">0</span>
+          <span class="muted">Melhor Combo</span>
+        </div>
+      </div>
+
+      <h3 class="sub-heading">Medalhas Desbloqueáveis</h3>
+      <div class="badges-grid" id="badges-grid">
+        <!-- JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Rápido: Tabela de Referência 0–F -->
+  <div class="modal-backdrop hidden" id="ref-modal" role="dialog" aria-modal="true" aria-labelledby="ref-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="ref-modal-title">📋 Tabela de Referência (0 – F)</h3>
+        <button class="icon-btn" id="btn-close-ref-modal" aria-label="Fechar tabela">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="margin-top:0">Cada dígito hexadecimal corresponde exatamente a um bloco de 4 bits (pesos <strong>8 • 4 • 2 • 1</strong>).</p>
+        <div class="modal-ref-grid" id="modal-ref-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container de Notificações Toast (Conquistas) -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <footer class="app-footer">
+    <p>BaseQuest — Ferramenta educativa interativa sobre Sistemas de Numeração (Decimal, Binário e Hexadecimal).</p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
